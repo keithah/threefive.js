@@ -1,6 +1,6 @@
 # threefive.js
 
-JavaScript/TypeScript port of [Python threefive](https://github.com/futzu/threefive_is_scte35) — a SCTE-35 decoder for broadcast ad markers.
+JavaScript/TypeScript port of [Python threefive](https://github.com/superkabuki/threefive_is_scte35) — a SCTE-35 decoder for broadcast ad markers.
 
 Decode-only. Synchronous. ESM. No dependencies.
 
@@ -206,7 +206,7 @@ import {
 
 ## Relationship to Python threefive
 
-This is a port of the decode path from [futzu/threefive_is_scte35](https://github.com/futzu/threefive_is_scte35). Field names and class structure follow the Python library closely so output is comparable. The test suite cross-checks all parsed values against Python `cue.show()` output.
+This is a port of the decode path from [superkabuki/threefive_is_scte35](https://github.com/superkabuki/threefive_is_scte35). Field names and class structure follow the Python library closely so output is comparable. The test suite cross-checks all parsed values against Python `cue.show()` output.
 
 Not ported: encoding, XML output, CRC computation, HLS/DASH playlist parsing, network fetching.
 
