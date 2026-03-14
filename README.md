@@ -5,7 +5,7 @@ JavaScript/TypeScript port of [Python threefive](https://github.com/superkabuki/
 Decode-only. Synchronous. ESM. No dependencies.
 
 ```ts
-import { Cue } from 'threefive';
+import { Cue } from 'threefive-scte35';
 
 const cue = new Cue('/DAvAAAAAAAA///wFAVIAACPf+/+c2nALv4AUsz1AAAAAAAKAAhDVUVJAAABNWLbowo=');
 
@@ -20,13 +20,13 @@ cue.descriptors[0].name   // 'Avail Descriptor'
 ## Install
 
 ```bash
-npm install threefive
+npm install threefive-scte35
 ```
 
 Or reference a local clone:
 
 ```json
-"threefive": "file:../threefive.js"
+"threefive-scte35": "^0.1.1"
 ```
 
 ---
@@ -36,7 +36,7 @@ Or reference a local clone:
 ### From base64
 
 ```ts
-import { Cue } from 'threefive';
+import { Cue } from 'threefive-scte35';
 
 const cue = new Cue('/DAvAAAAAAAA///wFAVIAACPf+/+c2nALv4AUsz1AAAAAAAKAAhDVUVJAAABNWLbowo=');
 ```
@@ -189,7 +189,7 @@ import {
   Bitn,
   table20, table22, SUB_SEG_TYPES,
   decodeUpid,
-} from 'threefive';
+} from 'threefive-scte35';
 ```
 
 ---
