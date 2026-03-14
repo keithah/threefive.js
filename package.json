@@ -1,5 +1,5 @@
 {
-  "name": "threefive",
+  "name": "threefive-scte35",
   "version": "0.1.0",
   "description": "JavaScript port of the Python threefive SCTE-35 library",
   "type": "module",
@@ -18,6 +18,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "tsc",
     "test": "vitest run",
     "test:watch": "vitest"
   },
