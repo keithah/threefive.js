@@ -5,7 +5,7 @@
  * splice command.
  */
 
-import { Bitn } from './bitn.js';
+import { Bitn, NBin } from './bitn.js';
 
 export class SpliceInfoSection {
   tableId: string | null = null;
@@ -61,5 +61,28 @@ export class SpliceInfoSection {
       descriptor_loop_length: this.descriptorLoopLength,
       crc: this.crc,
     };
+  }
+
+  /**
+   * Encode the splice_info_section header (14 bytes) into packed bits.
+   * Caller must set `sectionLength`, `spliceCommandLength`, and
+   * `spliceCommandType` before calling this.
+   */
+  encode(): Uint8Array {
+    const nb = new NBin();
+    nb.addInt(0xfc, 8);                               // table_id
+    nb.addFlag(false);                                // section_syntax_indicator = 0
+    nb.addFlag(false);                                // private = 0
+    nb.addInt(0x03, 2);                               // sap_type = 0b11
+    nb.addInt(this.sectionLength!, 12);               // section_length
+    nb.addInt(0, 8);                                  // protocol_version = 0
+    nb.addFlag(false);                                // encrypted_packet = 0
+    nb.addInt(0, 6);                                  // encryption_algorithm = 0
+    nb.zeroed(33);                                    // pts_adjustment = 0 ticks
+    nb.addInt(0x00, 8);                               // cw_index
+    nb.addInt(0xfff, 12);                             // tier
+    nb.addInt(this.spliceCommandLength!, 12);         // splice_command_length
+    nb.addInt(this.spliceCommandType!, 8);            // splice_command_type
+    return nb.toBytes();
   }
 }

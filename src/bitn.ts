@@ -73,3 +73,110 @@ export class Bitn {
 function round6(n: number): number {
   return Math.round(n * 1_000_000) / 1_000_000;
 }
+
+// ── NBin — bit-packing encoder (write-side complement to Bitn) ───────────────
+
+/**
+ * NBin — port of threefive/bitn.py NBin class.
+ *
+ * Packs values into a bit stream, MSB first.  Uses a `bigint` accumulator so
+ * that 33-bit PTS values don't overflow JS 32-bit integer arithmetic.
+ */
+export class NBin {
+  /** Current bit accumulator (BigInt to handle 33-bit PTS without overflow). */
+  private _nbits = 0n;
+  /** Number of bits currently buffered in `_nbits`. */
+  private _idx = 0;
+  /** Completed bytes, appended by `_flush()`. */
+  bites: number[] = [];
+
+  /**
+   * Append `bits` bits of `value` to the bit stream (big-endian / MSB first).
+   * Calls `_flush()` whenever a complete byte is ready.
+   */
+  addInt(value: number, bits: number): void {
+    this._nbits = (this._nbits << BigInt(bits)) | BigInt(value);
+    this._idx += bits;
+    if (this._idx % 8 === 0) {
+      this._flush();
+    }
+  }
+
+  /** Append a single boolean flag as 1 bit. */
+  addFlag(flag: boolean): void {
+    this.addInt(flag ? 1 : 0, 1);
+  }
+
+  /**
+   * Append `n` bits of 1s (reserved / set-to-1 fields).
+   * For n > 30 (e.g. 33) loops in safe chunks.
+   */
+  reserve(n: number): void {
+    let remaining = n;
+    while (remaining > 0) {
+      const chunk = Math.min(remaining, 30);
+      this.addInt((1 << chunk) - 1, chunk);
+      remaining -= chunk;
+    }
+  }
+
+  /**
+   * Append `n` bits of 1s (forward/reserved padding).
+   * Alias for `reserve()` — both write 1s.
+   */
+  forward(n: number): void {
+    this.reserve(n);
+  }
+
+  /** Append `n` bits of 0s. */
+  zeroed(n: number): void {
+    let remaining = n;
+    while (remaining > 0) {
+      const chunk = Math.min(remaining, 30);
+      this.addInt(0, chunk);
+      remaining -= chunk;
+    }
+  }
+
+  /**
+   * Append `seconds` as a `bits`-wide 90kHz PTS tick count (default 33 bits).
+   * Rounds to the nearest tick.
+   */
+  add90k(seconds: number, bits = 33): void {
+    this.addInt(Math.round(seconds * 90000), bits);
+  }
+
+  /**
+   * Flush any remaining buffered bits (right-padded with zeros) and return
+   * the accumulated bytes as a `Uint8Array`.
+   */
+  toBytes(): Uint8Array {
+    if (this._idx > 0) {
+      // Pad remaining bits to a full byte boundary (right-pad with zeros).
+      const pad = 8 - (this._idx % 8);
+      this._nbits = this._nbits << BigInt(pad);
+      this._idx += pad;
+      this._flush();
+    }
+    return new Uint8Array(this.bites);
+  }
+
+  // ── private ────────────────────────────────────────────────────────────────
+
+  /**
+   * Convert `_nbits` (exactly `_idx` bits wide) to big-endian bytes and
+   * append to `bites`, then reset the accumulator.
+   */
+  private _flush(): void {
+    const byteCount = this._idx >> 3;
+    let tmp = this._nbits;
+    const bytes: number[] = new Array(byteCount);
+    for (let i = byteCount - 1; i >= 0; i--) {
+      bytes[i] = Number(tmp & 0xFFn);
+      tmp >>= 8n;
+    }
+    for (const b of bytes) this.bites.push(b);
+    this._nbits = 0n;
+    this._idx = 0;
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "threefive-scte35",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "JavaScript port of the Python threefive SCTE-35 library",
   "type": "module",
   "main": "./dist/index.js",

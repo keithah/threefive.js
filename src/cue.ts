@@ -13,6 +13,8 @@
 import { SpliceInfoSection } from './section.js';
 import { commandMap, type SpliceCommand } from './commands.js';
 import { spliceDescriptor, type SpliceDescriptor } from './descriptors.js';
+import { crc32, crc32hex } from './crc.js';
+import type { PacketData } from './packet-data.js';
 
 const INFO_SECTION_SIZE = 14;  // bytes consumed by decode_info_section
 
@@ -22,6 +24,8 @@ export class Cue {
   descriptors: SpliceDescriptor[] = [];
   /** Raw bytes of the entire cue. */
   bites: Uint8Array | null = null;
+  /** MPEGTS packet metadata (pid, program, pts, pcr); set by Stream after decode. */
+  packetData: PacketData | null = null;
 
   constructor(data?: string | Uint8Array) {
     if (data != null) {
@@ -124,6 +128,45 @@ export class Cue {
     }
   }
 
+  // ── encode ────────────────────────────────────────────────────────────────
+
+  /**
+   * Assemble the full cue into `this.bites` (minus the CRC trailer).
+   * Sets `infoSection.sectionLength`, `spliceCommandLength`, and
+   * `spliceCommandType` before encoding the header.
+   */
+  _assemble(): void {
+    const cmdBytes = this.command!.encode();
+    this.infoSection.spliceCommandLength = cmdBytes.length;
+    this.infoSection.spliceCommandType = this.command!.commandType;
+    const dll = 0;  // no descriptors in encode helpers
+    // section_length = bytes from protocol_version to end, NOT including
+    // table_id (1), 2-bit flags + sap (1), section_length field itself (2).
+    // Python: 0x0B + cmdLength + 2 (dll bytes) + dll + 4 (CRC)
+    this.infoSection.sectionLength = 0x0B + cmdBytes.length + 2 + dll + 4;
+    const headerBytes = this.infoSection.encode();
+    const dllBytes = new Uint8Array([0, dll]);
+    this.bites = concat(headerBytes, cmdBytes, dllBytes);
+  }
+
+  /** Compute CRC-32 over `this.bites`, append as 4 big-endian bytes. */
+  _encodeCrc(): void {
+    const crcInt = crc32(this.bites!);
+    this.infoSection.crc = crc32hex(crcInt);
+    this.bites = concat(this.bites!, uint32BE(crcInt));
+  }
+
+  /**
+   * Encode this cue to base64.
+   * Returns an empty string if no command is set.
+   */
+  encode(): string {
+    if (!this.command) return '';
+    this._assemble();
+    this._encodeCrc();
+    return bytesToBase64(this.bites!);
+  }
+
   // ── data access ──────────────────────────────────────────────────────────
 
   get(): Record<string, unknown> | null {
@@ -156,4 +199,32 @@ function base64ToBytes(b64: string): Uint8Array {
     bytes[i] = binary.charCodeAt(i);
   }
   return bytes;
+}
+
+// ── encode helpers ────────────────────────────────────────────────────────────
+
+function concat(...arrays: Uint8Array[]): Uint8Array {
+  const total = arrays.reduce((n, a) => n + a.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const a of arrays) {
+    out.set(a, offset);
+    offset += a.length;
+  }
+  return out;
+}
+
+function uint32BE(n: number): Uint8Array {
+  return new Uint8Array([
+    (n >>> 24) & 0xFF,
+    (n >>> 16) & 0xFF,
+    (n >>> 8) & 0xFF,
+    n & 0xFF,
+  ]);
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
 }

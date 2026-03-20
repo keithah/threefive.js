@@ -5,7 +5,7 @@
  * commandType and name mirror Python's command_type / name.
  */
 
-import { Bitn } from './bitn.js';
+import { Bitn, NBin } from './bitn.js';
 
 // ── Base ──────────────────────────────────────────────────────────────────────
 
@@ -15,6 +15,8 @@ export abstract class SpliceCommand {
   abstract name: string;
 
   decode(_bites: Uint8Array): void { /* no-op for Null / BandwidthReservation */ }
+
+  encode(): Uint8Array { return new Uint8Array(0); }
 
   get(): Record<string, unknown> {
     const out: Record<string, unknown> = {
@@ -82,6 +84,19 @@ export class TimeSignal extends SpliceCommand {
       time_specified_flag: this.timeSpecifiedFlag,
       pts_time: this.ptsTime,
     };
+  }
+
+  override encode(): Uint8Array {
+    const nb = new NBin();
+    if (this.timeSpecifiedFlag) {
+      nb.addFlag(true);
+      nb.reserve(6);
+      nb.add90k(this.ptsTime!, 33);
+    } else {
+      nb.addFlag(false);
+      nb.reserve(7);
+    }
+    return nb.toBytes();
   }
 }
 
@@ -166,6 +181,41 @@ export class SpliceInsert extends SpliceCommand {
       out.avails_expected = this.availsExpected;
     }
     return out;
+  }
+
+  override encode(): Uint8Array {
+    const nb = new NBin();
+    nb.addInt(this.spliceEventId!, 32);
+    nb.addFlag(this.spliceEventCancelIndicator!);
+    nb.reserve(7);
+    if (!this.spliceEventCancelIndicator) {
+      nb.addFlag(this.outOfNetworkIndicator!);
+      nb.addFlag(true);   // programSpliceFlag (always true for these helpers)
+      nb.addFlag(this.durationFlag!);
+      nb.addFlag(this.spliceImmediateFlag!);
+      nb.addFlag(this.eventIdComplianceFlag ?? true);
+      nb.reserve(3);
+      // splice_time (only when programSpliceFlag && !spliceImmediateFlag)
+      if (!this.spliceImmediateFlag) {
+        if (this.timeSpecifiedFlag) {
+          nb.addFlag(true);
+          nb.reserve(6);
+          nb.add90k(this.ptsTime!, 33);
+        } else {
+          nb.addFlag(false);
+          nb.reserve(7);
+        }
+      }
+      if (this.durationFlag) {
+        nb.addFlag(this.breakAutoReturn!);
+        nb.reserve(6);
+        nb.add90k(this.breakDuration!, 33);
+      }
+      nb.addInt(this.uniqueProgramId!, 16);
+      nb.addInt(this.availNum!, 8);
+      nb.addInt(this.availsExpected!, 8);
+    }
+    return nb.toBytes();
   }
 }
 
