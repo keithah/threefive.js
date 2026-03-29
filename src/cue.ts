@@ -177,6 +177,17 @@ export class Cue {
       descriptors: this.descriptors.map(d => d.get()),
     };
   }
+
+  /**
+    return printable formatted JSON without the bites
+  */  
+   show(): string {
+        let tmp= this;
+        delete(tmp.bites);
+        return JSON.stringify(tmp,null,2);
+    }
+
+  
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────────

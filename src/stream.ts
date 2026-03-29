@@ -110,7 +110,9 @@ export class Stream {
 
     // PCR is tracked on packets with the adaptation field PCR flag
     if (this.pids.pcr.has(pid)) {
-      this._parsePcr(pkt, pid);
+      if (pusi) {
+        this._parsePcr(pkt, pid);
+      }
     }
 
     // PTS extracted when PUSI is set
@@ -236,7 +238,6 @@ export class Stream {
   _parsePcr(pkt: Uint8Array, pid: number): void {
     // Adaptation field flag: pkt[3] & 0x20
     if (!(pkt[3] & 0x20)) return;
-    if (pkt.length < 11) return;
     const pcr = (pkt[6] << 25) |
                 (pkt[7] << 17) |
                 (pkt[8] << 9)  |
