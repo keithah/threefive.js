@@ -177,7 +177,6 @@ export class Cue {
       descriptors: this.descriptors.map(d => d.get()),
     };
   }
-}
 
 /** 
 * Return a JSON version of the Cue instance minus the bites
@@ -188,8 +187,9 @@ export class Cue {
 show(): string {
     delete(this.bites);
     return JSON.stringify(this,null,2)
+  }
 }
-
+  
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 function hexToBytes(hex: string): Uint8Array {
