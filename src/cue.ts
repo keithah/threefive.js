@@ -179,6 +179,17 @@ export class Cue {
   }
 }
 
+/** 
+* Return a JSON version of the Cue instance minus the bites
+* Cue.get() is not used because it does not include packet_data.
+* bites are deleted, and it doesn't matter because bites are
+* recreated during encoding. 
+*/
+show(): string {
+    delete(this.bites);
+    return JSON.stringify(this,null,2)
+}
+
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 function hexToBytes(hex: string): Uint8Array {
